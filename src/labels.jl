@@ -6,7 +6,8 @@ forma-typst `caps-upper`): keep the three implementations' RULE identical.
            attached (`f'_c`, `A_{ps}`, `x^2`, `2x4`).
   caps     a token goes uppercase only when it is a plain alphabetic word of 3+ letters in all
            lowercase or Title case (`rooms`, `Table`) and not a unit (`psf`, `kips`, `rad`, …), or a
-           listed 2-letter word (`at`, `of`, `in` …) not right after a number, `·` or `/`.
+           listed 2-letter word (`at`, `of`, `in` …) not right after a number, `·` or `/`, nor
+           opening a unit in brackets (`(in)`, `(in²)`: the unit keeps its case).
            Kept as written: 1–2 letter tokens (`h`, `Vu`, `mm`), internal capitals (`kN`, `MPa`),
            digits (`2x4`), markup, Greek. Applies inside brackets too.
   markup   only on a symbol-shaped token: a 1–3 letter (or Greek or ℓ) base, an optional prime,
@@ -78,6 +79,10 @@ function _caps_token(t::AbstractString; unitpos::Bool = false, afterop::Bool = f
     return map(ch -> _isgreek(ch) ? ch : uppercase(ch), t)
 end
 
+# a unit in brackets: "(in)", "(in²)", "[lb·in]", "(in/in)"; its first word keeps its case when
+# it is a unit, though `in` is also a two-letter word (same rule as FormaViz and forma-typst)
+const _CAPS_UNIT_GROUP = r"[(\[][\p{L}'′]+(?:[·/][\p{L}'′]+)*[²³]?[)\]]"
+
 """
     caps(s) -> String
 
@@ -96,12 +101,14 @@ function caps(s::AbstractString)
     s = replace(s, "\\_" => string(_ESC_US))
     io, pos = IOBuffer(), 1
     prev = ""
+    bracketed = Set(nextind(s, m.offset) for m in eachmatch(_CAPS_UNIT_GROUP, s))
     for r in _tokens(s)
         gap = SubString(s, pos, prevind(s, first(r)))
         print(io, gap)
         afterop = occursin(r"[·/]\s*$", gap)
-        unitpos = afterop || (!isempty(prev) && isdigit(first(prev)) && all(isspace, gap))
         t = SubString(s, first(r), last(r))
+        unitpos = afterop || (!isempty(prev) && isdigit(first(prev)) && all(isspace, gap)) ||
+                  (first(r) in bracketed && t in CAPS_UNITS)
         print(io, _caps_token(t; unitpos, afterop))
         prev = t
         pos = nextind(s, last(r))

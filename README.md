@@ -37,7 +37,7 @@ savereport("trace.pdf", fig)               # 1 pt per unit: embed at natural siz
 - `kjl_dark`: `kjl_light` inverted.
 - `kjl_theme(; style, dark, fontsize, aspect, size)`: variants.
 - Labels in caps by Forma's token rule (shared with FormaViz/forma-typst): `caps(s)` uppercases plain
-  words of 3+ letters and listed 2-letter words; units, 1–2 letter symbols (`H`, `k`), inner capitals
+  words of 3+ letters and listed 2-letter words; units (also in brackets: `[in]`, `(in²)`), 1–2 letter symbols (`H`, `k`), inner capitals
   (`kN`), digits, Greek and markup keep their case. Markup on symbol-shaped tokens renders real
   sub/superscripts: `"N_{yy} [kN/m]"`, `"M_u"`, `"φM_n"` (`kjl_label`). `capslabels!(fig)` applies it
   to a whole figure before saving.
